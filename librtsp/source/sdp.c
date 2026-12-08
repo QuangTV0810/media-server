@@ -293,9 +293,9 @@ static int sdp_parse_version(struct sdp_t* sdp)
 // <addrtype> IP4/IP6
 static int sdp_parse_origin(struct sdp_t* sdp)
 {
-	char* v[6];
+	char* v[16];
 	char** vv[6];
-	int i, j, n[6];
+	int i, j, n[16];
 	struct sdp_origin *o;
 
 	o = &sdp->o;
@@ -306,7 +306,7 @@ static int sdp_parse_origin(struct sdp_t* sdp)
 	o->c.addrtype = (char*)"IP4";
 
 	sdp_skip_space(sdp);
-	for (i = 0; i < 6 && sdp->raw[sdp->offset] && !strchr("\r\n", sdp->raw[sdp->offset]); i++)
+	for (i = 0; i < 16 && sdp->raw[sdp->offset] && !strchr("\r\n", sdp->raw[sdp->offset]); i++)
 	{
 		v[i] = sdp->raw + sdp->offset;
 		n[i] = sdp_token_word(sdp, " \t\r\n");
@@ -317,16 +317,32 @@ static int sdp_parse_origin(struct sdp_t* sdp)
 	//if (i < 5)
 	//	return 0;
 
-	vv[0] = &o->username;
-	vv[1] = &o->session;
-	vv[2] = &o->session_version;
-	vv[3] = &o->c.network;
-	vv[4] = &o->c.addrtype;
-	vv[5] = &o->c.address;
 	for (j = 0; j < i; j++)
 	{
 		v[j][n[j]] = '\0';
-		*vv[j] = v[j];
+	}
+
+	if (i >= 6)
+	{
+		o->username = v[0];
+		o->session = v[1];
+		o->session_version = v[2];
+		o->c.network = v[i - 3];
+		o->c.addrtype = v[i - 2];
+		o->c.address = v[i - 1];
+	}
+	else
+	{
+		vv[0] = &o->username;
+		vv[1] = &o->session;
+		vv[2] = &o->session_version;
+		vv[3] = &o->c.network;
+		vv[4] = &o->c.addrtype;
+		vv[5] = &o->c.address;
+		for (j = 0; j < i; j++)
+		{
+			*vv[j] = v[j];
+		}
 	}
 
 	return 0;
